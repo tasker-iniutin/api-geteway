@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"todo/api-gateway/internal/app"
+	"github.com/tasker-iniutin/api-gateway/internal/app"
 )
 
 func main() {

@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
-	authpb "github.com/you/todo/api-contracts/gen/go/proto/auth/v1alpha"
-	taskpb "github.com/you/todo/api-contracts/gen/go/proto/task/v1alpha"
-	sec "github.com/you/todo/common/authsecurity"
+	authpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/auth/v1alpha"
+	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1alpha"
+	"github.com/tasker-iniutin/api-gateway/internal/middleware"
+	sec "github.com/tasker-iniutin/common/authsecurity"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 )
 
 type App struct {
@@ -44,7 +46,23 @@ func (a *App) Run(ctx context.Context) error {
 	verifier := sec.NewRS256Verifier(pub, a.jwtIssuer, a.jwtAudience)
 
 	// ---- grpc-gateway mux ----
-	grpcgw := runtime.NewServeMux()
+	// grpcgw := runtime.NewServeMux(
+	// 	runtime.WithIncomingHeaderMatcher(func(key string) (string, bool) {
+	// 		if strings.EqualFold(key, "Authorization") {
+	// 			return "authorization", true
+	// 		}
+	// 		return runtime.DefaultHeaderMatcher(key)
+	// 	}),
+	// )
+	grpcgw := runtime.NewServeMux(
+		runtime.WithMetadata(func(ctx context.Context, r *http.Request) metadata.MD {
+			auth := r.Header.Get("Authorization")
+			if auth == "" {
+				return nil
+			}
+			return metadata.Pairs("authorization", auth)
+		}),
+	)
 
 	dialOpts := []grpc.DialOption{
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -75,12 +93,12 @@ func (a *App) Run(ctx context.Context) error {
 		"/v1alpha/auth/login":    {},
 		"/v1alpha/auth/register": {},
 		"/v1alpha/auth/refresh":  {},
-		// добавь публичные эндпоинты сюда
+		"/v1alpha/auth/logout":   {},
 	}
 
 	var handler http.Handler = mux
-	handler = cors(handler)
-	handler = authJWT(handler, verifier, whitelist)
+	handler = middleware.AuthJWT(handler, verifier, whitelist)
+	handler = middleware.Cors(handler)
 
 	srv := &http.Server{
 		Addr:              a.httpAddr,

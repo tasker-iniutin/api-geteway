@@ -4,11 +4,16 @@ import (
 	"net/http"
 	"strings"
 
-	sec "github.com/you/todo/common/authsecurity"
+	sec "github.com/tasker-iniutin/common/authsecurity"
 )
 
-func authJWT(next http.Handler, v *sec.Verifier, whitelist map[string]struct{}) http.Handler {
+func AuthJWT(next http.Handler, v sec.Verifier, whitelist map[string]struct{}) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		if _, ok := whitelist[r.URL.Path]; ok {
 			next.ServeHTTP(w, r)
 			return
