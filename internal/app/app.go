@@ -3,47 +3,34 @@ package app
 import (
 	"context"
 	"log"
-	"net"
 	"net/http"
-	"time"
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	authpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/auth/v1alpha"
 	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1alpha"
 	"github.com/tasker-iniutin/api-gateway/internal/middleware"
 	sec "github.com/tasker-iniutin/common/authsecurity"
+	commonruntime "github.com/tasker-iniutin/common/runtime"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 )
 
 type App struct {
-	httpAddr    string
-	taskGRPC    string
-	authGRPC    string
-	pubKeyPath  string
-	jwtIssuer   string
-	jwtAudience string
+	cfg Config
 }
 
-func New(httpAddr, taskGRPC, authGRPC, pubKeyPath, issuer, audience string) *App {
-	return &App{
-		httpAddr:    httpAddr,
-		taskGRPC:    taskGRPC,
-		authGRPC:    authGRPC,
-		pubKeyPath:  pubKeyPath,
-		jwtIssuer:   issuer,
-		jwtAudience: audience,
-	}
+func New(cfg Config) *App {
+	return &App{cfg: cfg}
 }
 
 func (a *App) Run(ctx context.Context) error {
 	// ---- jwt verifier (public key) ----
-	pub, err := sec.LoadRSAPublicKeyFromPEMFile(a.pubKeyPath)
+	pub, err := sec.LoadRSAPublicKeyFromPEMFile(a.cfg.PublicKeyPath)
 	if err != nil {
 		return err
 	}
-	verifier := sec.NewRS256Verifier(pub, a.jwtIssuer, a.jwtAudience)
+	verifier := sec.NewRS256Verifier(pub, a.cfg.JWTIssuer, a.cfg.JWTAudience)
 
 	// ---- grpc-gateway mux ----
 	// grpcgw := runtime.NewServeMux(
@@ -69,10 +56,10 @@ func (a *App) Run(ctx context.Context) error {
 	}
 
 	// Регистрируем хендлеры прокси
-	if err := taskpb.RegisterTaskServiceHandlerFromEndpoint(ctx, grpcgw, a.taskGRPC, dialOpts); err != nil {
+	if err := taskpb.RegisterTaskServiceHandlerFromEndpoint(ctx, grpcgw, a.cfg.TaskGRPCAddr, dialOpts); err != nil {
 		return err
 	}
-	if err := authpb.RegisterAuthServiceHandlerFromEndpoint(ctx, grpcgw, a.authGRPC, dialOpts); err != nil {
+	if err := authpb.RegisterAuthServiceHandlerFromEndpoint(ctx, grpcgw, a.cfg.AuthGRPCAddr, dialOpts); err != nil {
 		return err
 	}
 
@@ -100,35 +87,7 @@ func (a *App) Run(ctx context.Context) error {
 	handler = middleware.AuthJWT(handler, verifier, whitelist)
 	handler = middleware.Cors(handler)
 
-	srv := &http.Server{
-		Addr:              a.httpAddr,
-		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	log.Printf("api-gateway listening on %s (task=%s auth=%s)", a.cfg.HTTPAddr, a.cfg.TaskGRPCAddr, a.cfg.AuthGRPCAddr)
 
-	ln, err := net.Listen("tcp", a.httpAddr)
-	if err != nil {
-		return err
-	}
-
-	// shutdown по ctx
-	errCh := make(chan error, 1)
-	go func() {
-		log.Printf("api-gateway listening on %s (task=%s auth=%s)", a.httpAddr, a.taskGRPC, a.authGRPC)
-		errCh <- srv.Serve(ln)
-	}()
-
-	select {
-	case <-ctx.Done():
-		shCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = srv.Shutdown(shCtx)
-		log.Printf("api-gateway stopped")
-		return nil
-	case err := <-errCh:
-		if err == nil || err == http.ErrServerClosed {
-			return nil
-		}
-		return err
-	}
+	return commonruntime.ServeHTTP(ctx, a.cfg.HTTPAddr, handler)
 }
