@@ -36,7 +36,7 @@ Shared infrastructure lives in `common`:
 HTTP endpoints are generated from protobuf annotations in `api-contracts`:
 
 - `api-contracts/proto/auth/v1alpha/auth.proto`
-- `api-contracts/proto/task/v1alpha/task.proto`
+- `api-contracts/proto/task/v1/task.proto`
 
 ## Auth Behavior
 

@@ -7,7 +7,7 @@ import (
 
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	authpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/auth/v1alpha"
-	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1alpha"
+	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1"
 	"github.com/tasker-iniutin/api-gateway/internal/middleware"
 	sec "github.com/tasker-iniutin/common/authsecurity"
 	commonruntime "github.com/tasker-iniutin/common/runtime"

@@ -2,12 +2,10 @@ module github.com/tasker-iniutin/api-gateway
 
 go 1.25.0
 
-replace github.com/tasker-iniutin/common => ../common
-
 require (
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.28.0
-	github.com/tasker-iniutin/api-contracts v0.1.1-alpha
-	github.com/tasker-iniutin/common v0.1.1-alpha
+	github.com/tasker-iniutin/api-contracts v1.1.0
+	github.com/tasker-iniutin/common v0.3.0
 	google.golang.org/grpc v1.79.1
 	google.golang.org/protobuf v1.36.11
 )

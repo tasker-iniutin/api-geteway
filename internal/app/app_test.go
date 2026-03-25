@@ -17,7 +17,7 @@ import (
 	"time"
 
 	authpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/auth/v1alpha"
-	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1alpha"
+	taskpb "github.com/tasker-iniutin/api-contracts/gen/go/proto/task/v1"
 	sec "github.com/tasker-iniutin/common/authsecurity"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/emptypb"
