@@ -156,7 +156,7 @@ func TestRunServesHealthAndProxiesAuthAndTask(t *testing.T) {
 		t.Fatal("expected user field in auth response")
 	}
 
-	req, err := http.NewRequest(http.MethodGet, "http://"+httpAddr+"/v1alpha/tasks", nil)
+	req, err := http.NewRequest(http.MethodGet, "http://"+httpAddr+"/v1/tasks", nil)
 	if err != nil {
 		t.Fatalf("build tasks request: %v", err)
 	}
